@@ -6,6 +6,7 @@
     <Project Path="src/MotorCredito.Lambda.DespachanteNotificacao/MotorCredito.Lambda.DespachanteNotificacao.csproj" />
     <Project Path="src/MotorCredito.Lambda.MotorRegrasScore/MotorCredito.Lambda.MotorRegrasScore.csproj" />
     <Project Path="src/MotorCredito.Lambda.ProcessadorProposta/MotorCredito.Lambda.ProcessadorProposta.csproj" />
+    <Project Path="src/MotorCredito.Poller/MotorCredito.Poller.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MotorCredito.Arquitetura.Tests/MotorCredito.Arquitetura.Tests.csproj" />
@@ -14,5 +15,6 @@
     <Project Path="tests/MotorCredito.Lambda.DespachanteNotificacao.Tests/MotorCredito.Lambda.DespachanteNotificacao.Tests.csproj" />
     <Project Path="tests/MotorCredito.Lambda.MotorRegrasScore.Tests/MotorCredito.Lambda.MotorRegrasScore.Tests.csproj" />
     <Project Path="tests/MotorCredito.Lambda.ProcessadorProposta.Tests/MotorCredito.Lambda.ProcessadorProposta.Tests.csproj" />
+    <Project Path="tests/MotorCredito.Poller.Tests/MotorCredito.Poller.Tests.csproj" />
   </Folder>
 </Solution>

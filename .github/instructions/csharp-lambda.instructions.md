@@ -32,6 +32,14 @@ Estas regras complementam a [spec 00](../../_context/specs/00_especificacao-cons
 - Métodos com I/O são `async` e terminam em `Async`. Nunca use `.Result` ou `.Wait()`.
 - O producer Kafka faz `Flush` antes de o handler retornar.
 
+## Projeto `MotorCredito.Poller`
+
+- Não é uma Lambda: as regras de handler acima não se aplicam a ele.
+- Faz o papel do ESM no ambiente local (ADR 0005) e não contém regra de negócio.
+- Clientes (`IConsumer`, `AmazonLambdaClient`) são criados uma vez, no `Program.cs`.
+- Variáveis de ambiente são lidas uma vez, por `ConfiguracaoPoller`.
+- `RegistroPollerConsole` é a única classe que usa `Console`. Nunca registre chave, valor ou payload de mensagem.
+
 ## Dados e tempo
 
 - Valores monetários sempre em `decimal`.
