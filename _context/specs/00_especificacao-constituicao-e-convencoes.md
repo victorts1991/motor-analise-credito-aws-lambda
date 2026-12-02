@@ -71,6 +71,7 @@ A spec só está pronta quando **todos** os itens abaixo forem verdadeiros:
 | `src/MotorCredito.Dominio/` | Contratos, entidades, enums, regras puras e interfaces |
 | `src/MotorCredito.Infraestrutura/` | Implementações de MongoDB, Kafka e cliente Lambda |
 | `src/MotorCredito.Lambda.<Nome>/` | Uma pasta por Lambda, contendo só o handler e a composição das dependências |
+| `src/MotorCredito.Poller/` | Poller que faz o papel do ESM no ambiente local (ADR 0005) |
 | `tests/MotorCredito.<Projeto>.Tests/` | Um projeto de teste por projeto de `src/` que tenha lógica |
 | `tests/MotorCredito.Arquitetura.Tests/` | Testes de arquitetura (regras de referência e pacotes proibidos) |
 | `infra/localstack/init/ready.d/` | Scripts de criação de recursos no LocalStack |
@@ -83,11 +84,12 @@ MotorCredito.Dominio                    (não referencia nenhum projeto)
 MotorCredito.Infraestrutura          →  Dominio
 MotorCredito.Lambda.MotorRegrasScore →  Dominio            (nunca Infraestrutura)
 MotorCredito.Lambda.<demais>         →  Dominio, Infraestrutura
+MotorCredito.Poller                  →  nenhum projeto
 MotorCredito.<Projeto>.Tests         →  o projeto testado
 MotorCredito.Arquitetura.Tests       →  nenhum projeto (lê os arquivos do repositório)
 ```
 
-Uma Lambda **nunca** referencia outra Lambda.
+Uma Lambda **nunca** referencia outra Lambda nem o *poller*.
 
 ---
 
@@ -115,8 +117,8 @@ Configurações obrigatórias em todos os `.csproj` (preferencialmente centraliz
 | Uso | Pacote |
 | --- | --- |
 | Lambda | `Amazon.Lambda.Core`, `Amazon.Lambda.Serialization.SystemTextJson`, `Amazon.Lambda.KafkaEvents`, `Amazon.Lambda.APIGatewayEvents` |
-| Invocação entre Lambdas | `AWSSDK.Lambda` |
-| Kafka (producer) | `Confluent.Kafka` |
+| Invocação entre Lambdas e pelo poller | `AWSSDK.Lambda` |
+| Kafka (producer nas Lambdas, consumer no poller) | `Confluent.Kafka` |
 | MongoDB | `MongoDB.Driver` |
 | Testes | `xunit`, `xunit.runner.visualstudio`, `Microsoft.NET.Test.Sdk`, `NSubstitute`, `Shouldly`, `coverlet.collector` |
 | Testes de integração | `Testcontainers.MongoDb`, `Testcontainers.Kafka` |

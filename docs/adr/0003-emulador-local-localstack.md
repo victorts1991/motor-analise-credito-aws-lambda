@@ -1,6 +1,6 @@
 # ADR 0003 — LocalStack como emulador local da AWS
 
-- **Status:** Aceita, **condicionada à validação da spec 03**
+- **Status:** Aceita, com o plano B ativado pela [ADR 0005](./0005-poller-no-lugar-do-esm-e-cli-dos-scripts.md)
 - **Data:** 2026-11-21
 
 ## Contexto

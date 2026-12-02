@@ -1,6 +1,6 @@
 # Spec 03 — Ambiente Docker e LocalStack
 
-- **Status:** Rascunho
+- **Status:** Implementada
 - **Objetivo:** subir Kafka, MongoDB, AKHQ, LocalStack e o *poller* com um único `docker compose up` e criar no LocalStack as quatro Lambdas e a Function URL. O *poller* faz, no ambiente local, o papel do Event Source Mapping (ESM): lê os tópicos e entrega as mensagens às Lambdas no formato `KafkaEvent`. Também cria os scripts de apoio para publicar eventos de teste e para usar o AWS CLI contra o LocalStack.
 - **Depende de:** [Spec 00](./00_especificacao-constituicao-e-convencoes.md), [Spec 01](./01_especificacao-estrutura-da-solution-e-empacotamento-dotnet.md), [Spec 02](./02_especificacao-contratos-de-eventos-e-modelo-de-dados.md), [ADR 0001](../../docs/adr/0001-invocacao-sincrona-entre-lambdas.md), [ADR 0002](../../docs/adr/0002-runtime-dotnet10-gerenciado-vs-native-aot.md), [ADR 0003](../../docs/adr/0003-emulador-local-localstack.md), [ADR 0004](../../docs/adr/0004-idempotencia-e-publicacao-no-kafka.md)
 
@@ -534,9 +534,10 @@ A pessoa que implementa roda as VMs **na ordem**, na raiz do repositório, com o
 | VM-24 | Ler as seções 3, 4, 6, 7, 8, 9 e 11 do README | Mudanças da seção 4.12 aplicadas; nenhuma seção renumerada | CA-14 |
 | VM-25 | Ler a ADR 0005, a linha de status da ADR 0003, as pendências do `memory.md`, as alterações da spec 00 e as instruções do Copilot | Conforme as seções 4.11, 4.14 e 4.15 | RN-09, CA-13 |
 | VM-26 | Logo depois da VM-12: `docker compose logs poller` | Uma linha de início para cada mapeamento da tabela 4.13.1, sem erro | RN-14, CA-15 |
-| VM-27 | Depois da VM-15: `docker compose exec kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:9092 --describe --all-groups` | Os dois grupos da tabela 4.13.1, com `LAG` `0` em todas as partições | RN-15, CA-15, EC-06 |
+| VM-27 | Depois da VM-15: `docker compose exec kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:9092 --describe --all-groups` | Os dois grupos da tabela 4.13.1, com `LAG` `0` em todas as partições | RN-15, CA-15 |
 | VM-28 | Depois da VM-20: `docker compose stop localstack`; `./scripts/publicar-evento-teste.sh --id PROP-VM-28`; esperar 20 s; `docker compose logs poller --since 1m`; depois `docker compose up -d --force-recreate --wait localstack`; esperar 30 s; `docker compose logs poller --since 1m` e `./scripts/aws-local.sh logs tail /aws/lambda/processador-proposta --since 5m` | Primeiro: linhas `falha ao entregar lote` repetidas, para o mesmo offset. Depois de o LocalStack voltar: `lote entregue` desse offset, e o processador recebe **só** essa mensagem, sem repetir as das VMs anteriores. | RN-15, CA-16, EC-07, EC-16 |
 | VM-29 | `docker compose restart poller`; esperar 10 s; `docker compose logs poller --since 30s` | Linhas de início, sem `lote entregue` de mensagens já confirmadas | RN-15, EC-19 |
+| VM-31 | Depois da VM-29: docker compose stop poller; ./scripts/publicar-evento-teste.sh --id PROP-VM-31; docker compose exec kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:9092 --delete --group poller-processador-proposta; docker compose start poller; esperar 30 s; docker compose logs poller --since 1m | O grupo é apagado sem erro. Ao voltar, o poller cria o grupo de novo e entrega lotes do tópico de recebidas começando no offset 0 de cada partição, incluindo a mensagem publicada com ele parado. | EC-06 |
 | VM-30 | `cat .dockerignore` | Contém `.env`, `.git`, `dist/`, `**/bin/` e `**/obj/` | RN-03 |
 
 ---

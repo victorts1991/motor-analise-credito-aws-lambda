@@ -1,0 +1,142 @@
+name: motor-credito
+
+services:
+  kafka:
+    image: apache/kafka:4.4.0
+    environment:
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNO://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: "INTERNO://${KAFKA_BOOTSTRAP_SERVERS:?KAFKA_BOOTSTRAP_SERVERS ausente no .env; compare com .env.example}"
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNO:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNO
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "kafka:9092", "--list"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks:
+      - motor-credito
+
+  kafka-init:
+    image: apache/kafka:4.4.0
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:?KAFKA_BOOTSTRAP_SERVERS ausente no .env; compare com .env.example}
+      KAFKA_PARTICOES_POR_TOPICO: ${KAFKA_PARTICOES_POR_TOPICO:?KAFKA_PARTICOES_POR_TOPICO ausente no .env; compare com .env.example}
+      TOPICO_PROPOSTAS_RECEBIDAS: ${TOPICO_PROPOSTAS_RECEBIDAS:?TOPICO_PROPOSTAS_RECEBIDAS ausente no .env; compare com .env.example}
+      TOPICO_PROPOSTAS_AVALIADAS: ${TOPICO_PROPOSTAS_AVALIADAS:?TOPICO_PROPOSTAS_AVALIADAS ausente no .env; compare com .env.example}
+    entrypoint: ["/bin/bash", "/infra/kafka/criar-topicos.sh"]
+    volumes:
+      - ./infra/kafka/criar-topicos.sh:/infra/kafka/criar-topicos.sh:ro
+    networks:
+      - motor-credito
+
+  mongodb:
+    image: mongo:8.3.17
+    ports:
+      - "127.0.0.1:27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks:
+      - motor-credito
+
+  akhq:
+    image: tchiotludo/akhq:0.29.1
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      AKHQ_CONFIGURATION: |
+        akhq:
+          connections:
+            motor-credito:
+              properties:
+                bootstrap.servers: ${KAFKA_BOOTSTRAP_SERVERS:?KAFKA_BOOTSTRAP_SERVERS ausente no .env; compare com .env.example}
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks:
+      - motor-credito
+
+  localstack:
+    image: localstack/localstack:2026.10.8
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      mongodb:
+        condition: service_healthy
+    environment:
+      LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN:?LOCALSTACK_AUTH_TOKEN ausente no .env; compare com .env.example}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:?AWS_DEFAULT_REGION ausente no .env; compare com .env.example}
+      LAMBDA_DOCKER_NETWORK: motor-credito
+      LAMBDA_ARCHITECTURE: ${LAMBDA_ARCHITECTURE:-x86_64}
+      FUNCAO_PROCESSADOR_PROPOSTA: ${FUNCAO_PROCESSADOR_PROPOSTA:?FUNCAO_PROCESSADOR_PROPOSTA ausente no .env; compare com .env.example}
+      FUNCAO_MOTOR_REGRAS_SCORE: ${FUNCAO_MOTOR_REGRAS_SCORE:?FUNCAO_MOTOR_REGRAS_SCORE ausente no .env; compare com .env.example}
+      FUNCAO_DESPACHANTE_NOTIFICACAO: ${FUNCAO_DESPACHANTE_NOTIFICACAO:?FUNCAO_DESPACHANTE_NOTIFICACAO ausente no .env; compare com .env.example}
+      FUNCAO_CONSULTA_PROPOSTA: ${FUNCAO_CONSULTA_PROPOSTA:?FUNCAO_CONSULTA_PROPOSTA ausente no .env; compare com .env.example}
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:?KAFKA_BOOTSTRAP_SERVERS ausente no .env; compare com .env.example}
+      TOPICO_PROPOSTAS_RECEBIDAS: ${TOPICO_PROPOSTAS_RECEBIDAS:?TOPICO_PROPOSTAS_RECEBIDAS ausente no .env; compare com .env.example}
+      TOPICO_PROPOSTAS_AVALIADAS: ${TOPICO_PROPOSTAS_AVALIADAS:?TOPICO_PROPOSTAS_AVALIADAS ausente no .env; compare com .env.example}
+      MONGODB_URI: ${MONGODB_URI:?MONGODB_URI ausente no .env; compare com .env.example}
+      MONGODB_DATABASE: ${MONGODB_DATABASE:?MONGODB_DATABASE ausente no .env; compare com .env.example}
+      COLECAO_PROPOSTAS: ${COLECAO_PROPOSTAS:?COLECAO_PROPOSTAS ausente no .env; compare com .env.example}
+      COLECAO_AUDITORIA_PROPOSTAS: ${COLECAO_AUDITORIA_PROPOSTAS:?COLECAO_AUDITORIA_PROPOSTAS ausente no .env; compare com .env.example}
+    ports:
+      - "127.0.0.1:4566:4566"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./infra/localstack/init/ready.d:/etc/localstack/init/ready.d:ro
+      - ./dist:/opt/motor-credito/dist:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "python3 -c 'import json,sys,urllib.request; data=json.load(urllib.request.urlopen(\"http://localhost:4566/_localstack/init/ready\", timeout=4)); script_data=data.get(\"scripts\", []); scripts=[script for group in script_data.values() for script in group] if isinstance(script_data, dict) else script_data; states=[script.get(\"state\") for script in scripts]; sys.exit(0 if data.get(\"completed\") is True and not any(state in (\"ERROR\", \"RUNNING\", \"INITIALIZED\") for state in states) else 1)'"
+      interval: 10s
+      timeout: 5s
+      retries: 36
+      start_period: 60s
+    networks:
+      - motor-credito
+
+  poller:
+    build:
+      context: .
+      dockerfile: src/MotorCredito.Poller/Dockerfile
+    depends_on:
+      localstack:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:?KAFKA_BOOTSTRAP_SERVERS ausente no .env; compare com .env.example}
+      TOPICO_PROPOSTAS_RECEBIDAS: ${TOPICO_PROPOSTAS_RECEBIDAS:?TOPICO_PROPOSTAS_RECEBIDAS ausente no .env; compare com .env.example}
+      TOPICO_PROPOSTAS_AVALIADAS: ${TOPICO_PROPOSTAS_AVALIADAS:?TOPICO_PROPOSTAS_AVALIADAS ausente no .env; compare com .env.example}
+      FUNCAO_PROCESSADOR_PROPOSTA: ${FUNCAO_PROCESSADOR_PROPOSTA:?FUNCAO_PROCESSADOR_PROPOSTA ausente no .env; compare com .env.example}
+      FUNCAO_DESPACHANTE_NOTIFICACAO: ${FUNCAO_DESPACHANTE_NOTIFICACAO:?FUNCAO_DESPACHANTE_NOTIFICACAO ausente no .env; compare com .env.example}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:?AWS_DEFAULT_REGION ausente no .env; compare com .env.example}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?AWS_ACCESS_KEY_ID ausente no .env; compare com .env.example}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?AWS_SECRET_ACCESS_KEY ausente no .env; compare com .env.example}
+      POLLER_LAMBDA_ENDPOINT: ${POLLER_LAMBDA_ENDPOINT:?POLLER_LAMBDA_ENDPOINT ausente no .env; compare com .env.example}
+      POLLER_GRUPO_PROCESSADOR_PROPOSTA: ${POLLER_GRUPO_PROCESSADOR_PROPOSTA:?POLLER_GRUPO_PROCESSADOR_PROPOSTA ausente no .env; compare com .env.example}
+      POLLER_GRUPO_DESPACHANTE_NOTIFICACAO: ${POLLER_GRUPO_DESPACHANTE_NOTIFICACAO:?POLLER_GRUPO_DESPACHANTE_NOTIFICACAO ausente no .env; compare com .env.example}
+      POLLER_TAMANHO_LOTE: ${POLLER_TAMANHO_LOTE:?POLLER_TAMANHO_LOTE ausente no .env; compare com .env.example}
+      POLLER_JANELA_LOTE_MS: ${POLLER_JANELA_LOTE_MS:?POLLER_JANELA_LOTE_MS ausente no .env; compare com .env.example}
+      POLLER_ESPERA_NOVA_TENTATIVA_MS: ${POLLER_ESPERA_NOVA_TENTATIVA_MS:?POLLER_ESPERA_NOVA_TENTATIVA_MS ausente no .env; compare com .env.example}
+    networks:
+      - motor-credito
+
+networks:
+  motor-credito:
+    name: motor-credito

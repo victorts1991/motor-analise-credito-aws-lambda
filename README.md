@@ -2,7 +2,7 @@
 
 [![.NET](https://img.shields.io/badge/.NET-10%20LTS%20%7C%20C%23-512BD4)](https://dotnet.microsoft.com/)
 [![Runtime](https://img.shields.io/badge/Runtime-AWS%20Lambda%20dotnet10-orange)](https://docs.aws.amazon.com/lambda/latest/dg/lambda-csharp.html)
-[![Broker](https://img.shields.io/badge/Broker-Apache%20Kafka%20(ESM)-red)](https://kafka.apache.org/)
+[![Broker](https://img.shields.io/badge/Broker-Apache%20Kafka%20%2B%20Poller-red)](https://kafka.apache.org/)
 [![Database](https://img.shields.io/badge/Database-MongoDB-green)](https://www.mongodb.com/)
 [![Local](https://img.shields.io/badge/Ambiente-LocalStack-black)](https://localstack.cloud/)
 [![Tests](https://img.shields.io/badge/Testes-xUnit-blueviolet)](https://xunit.net/)
@@ -12,7 +12,7 @@
 
 ## 1. Resumo
 
-Arquitetura de referência **serverless orientada a eventos** (EDA) executada **localmente**, sem custo de nuvem. O projeto simula uma esteira transacional de análise de crédito composta por quatro funções **AWS Lambda em C# (.NET 10)**, emuladas no **LocalStack**, que consomem e produzem eventos no **Apache Kafka** via **Event Source Mapping (ESM)**, persistem no **MongoDB** e são cobertas por testes automatizados com **xUnit**.
+Arquitetura de referência **serverless orientada a eventos** (EDA) executada **localmente**, sem custo de nuvem. O projeto simula uma esteira transacional de análise de crédito composta por quatro funções **AWS Lambda em C# (.NET 10)**, emuladas no **LocalStack** e acionadas por ESM. Apenas no ambiente local, o poller .NET substitui o ESM (ADR 0005), consome eventos do **Apache Kafka** e os entrega às Lambdas no formato de `KafkaEvent`; as funções persistem no **MongoDB** e são cobertas por testes automatizados com **xUnit**.
 
 > **Chegou agora?** A [seção 14](#14-como-estudar-o-projeto) traz um roteiro de leitura do repositório, na ordem que faz mais sentido para entender o projeto.
 
@@ -43,6 +43,7 @@ sequenceDiagram
     autonumber
     actor U as Você (AKHQ / cURL)
     participant TR as Kafka<br/>credito.propostas.recebidas
+    participant PL as Poller .NET
     participant P as Lambda<br/>processador-proposta
     participant M as Lambda<br/>motor-regras-score
     participant DB as MongoDB
@@ -51,14 +52,16 @@ sequenceDiagram
     participant C as Lambda<br/>consulta-proposta
 
     U->>TR: publica a proposta (chave = idProposta)
-    TR->>P: entrega o lote (ESM)
+    TR->>PL: consome o lote
+    PL->>P: invoca com KafkaEvent
     P->>DB: cria a proposta como EM_PROCESSAMENTO (upsert)
     P->>M: Invoke RequestResponse
     M-->>P: score, faixa de risco e limite
     P->>DB: grava a decisão (APROVADA ou REPROVADA)
     P->>TA: publica a decisão (chave = idProposta)
     P->>DB: marca publicadoEm
-    TA->>D: entrega o lote (ESM)
+    TA->>PL: consome o lote
+    PL->>D: invoca com KafkaEvent
     D->>DB: grava a auditoria (idempotente)
     U->>C: GET ?idProposta= (Function URL)
     C->>DB: lê a proposta e a auditoria
@@ -71,12 +74,13 @@ sequenceDiagram
 
 ## 4. Componentes
 
-| Lambda | Gatilho | Evento de entrada (.NET) | Responsabilidade |
+| Componente | Gatilho | Evento de entrada (.NET) | Responsabilidade |
 | --- | --- | --- | --- |
-| `processador-proposta` | ESM em `credito.propostas.recebidas` | `KafkaEvent` | Decodifica o lote, registra `EM_PROCESSAMENTO` com trava de idempotência, invoca o motor via AWS SDK, grava a decisão e publica em `credito.propostas.avaliadas`. |
+| `processador-proposta` | ESM (no ambiente local, o poller) em `credito.propostas.recebidas` | `KafkaEvent` | Decodifica o lote, registra `EM_PROCESSAMENTO` com trava de idempotência, invoca o motor via AWS SDK, grava a decisão e publica em `credito.propostas.avaliadas`. |
 | `motor-regras-score` | Invocação direta (`RequestResponse`) | DTO próprio (`AvaliacaoScoreRequest`) | Avalia comprometimento de renda vs. valor solicitado, calcula o score, enquadra a faixa de risco (`BAIXO`, `MEDIO`, `ALTO`) e define o limite. Sem I/O. |
-| `despachante-notificacao` | ESM em `credito.propostas.avaliadas` | `KafkaEvent` | Persiste uma trilha imutável e idempotente em `auditoria_propostas`. |
+| `despachante-notificacao` | ESM (no ambiente local, o poller) em `credito.propostas.avaliadas` | `KafkaEvent` | Persiste uma trilha imutável e idempotente em `auditoria_propostas`. |
 | `consulta-proposta` | Lambda Function URL (HTTP GET) | `APIGatewayHttpApiV2ProxyRequest` | Recebe `idProposta` via query string, agrega proposta + auditoria e devolve JSON (404 se não existir). |
+| `poller` | Consome os dois tópicos Kafka | Kafka → `KafkaEvent` | Agrupa mensagens, invoca as Lambdas de forma síncrona e confirma offsets apenas após sucesso. |
 
 As regras de negócio, contratos e critérios de aceite de cada componente estão nas especificações em [`_context/`](./_context).
 
@@ -100,10 +104,11 @@ Resumo das decisões. Os detalhes e trade-offs ficam registrados em [`docs/adr/`
 | --- | --- |
 | **.NET 10 / C#** | Linguagem e runtime das Lambdas (`dotnet10`) |
 | **Amazon.Lambda.\*** | `Core`, `Serialization.SystemTextJson`, `KafkaEvents`, `APIGatewayEvents` e `Amazon.Lambda.Tools` para empacotamento |
-| **AWSSDK.Lambda** | Invocação síncrona do motor de score |
-| **Confluent.Kafka** | Producer para publicar a decisão de crédito |
+| **AWSSDK.Lambda** | Invocação síncrona do motor de score e das Lambdas pelo poller |
+| **Confluent.Kafka** | Producer das Lambdas e consumer do poller |
 | **MongoDB.Driver** | Persistência de propostas e auditoria |
-| **LocalStack** | Emulação local de Lambda, IAM, ESM e Function URL |
+| **LocalStack** | Emulação local de Lambda, IAM e Function URL |
+| **Poller .NET** | Consumo de Kafka e invocação local das Lambdas no lugar do ESM |
 | **Apache Kafka (KRaft)** | Broker de eventos, sem ZooKeeper |
 | **AKHQ** | Interface web para tópicos, mensagens e partições |
 | **xUnit + NSubstitute + Shouldly** | Testes unitários e mocks |
@@ -122,7 +127,8 @@ Resumo das decisões. Os detalhes e trade-offs ficam registrados em [`docs/adr/`
 │   └── prompts/                       # prompts reutilizáveis (ex.: implementar uma spec)
 ├── _context/                          # especificações (fonte da verdade do desenvolvimento)
 ├── docs/adr/                          # registros de decisão de arquitetura
-├── infra/localstack/init/ready.d/     # script que cria Lambdas, ESMs e Function URL
+├── infra/kafka/                       # criação dos tópicos
+├── infra/localstack/init/ready.d/     # script que cria Lambdas e Function URL no LocalStack
 ├── scripts/                           # empacotamento, publicação de eventos de teste
 ├── src/
 │   ├── MotorCredito.Dominio/                    # contratos, entidades e regras puras
@@ -130,8 +136,9 @@ Resumo das decisões. Os detalhes e trade-offs ficam registrados em [`docs/adr/`
 │   ├── MotorCredito.Lambda.MotorRegrasScore/    # depende só do Dominio
 │   ├── MotorCredito.Lambda.ProcessadorProposta/
 │   ├── MotorCredito.Lambda.DespachanteNotificacao/
-│   └── MotorCredito.Lambda.ConsultaProposta/
-├── tests/                             # um projeto de teste por Lambda + integração
+│   ├── MotorCredito.Lambda.ConsultaProposta/
+│   └── MotorCredito.Poller/               # Consome Kafka e invoca Lambdas no ambiente local
+├── tests/                             # testes das Lambdas, do poller e de arquitetura
 ├── docker-compose.yml
 ├── .env.example
 └── MotorAnaliseCredito.slnx
@@ -145,7 +152,8 @@ Resumo das decisões. Os detalhes e trade-offs ficam registrados em [`docs/adr/`
 - Amazon.Lambda.Tools: `dotnet tool install -g Amazon.Lambda.Tools`
 - [Docker](https://www.docker.com/) e Docker Compose
 - **Conta no LocalStack + auth token.** Desde março de 2026 a imagem do LocalStack exige `LOCALSTACK_AUTH_TOKEN`. O plano gratuito (Hobby) é restrito a uso não comercial; verifique se o seu uso se enquadra nele.
-- Opcional: [`awslocal`](https://github.com/localstack/awscli-local) para inspecionar os recursos
+- AWS CLI v2 (usado por `scripts/aws-local.sh`)
+- O poller é compilado pelo Docker Compose; não é necessário instalar Kafka nem o SDK do Kafka na máquina.
 
 ---
 
@@ -157,6 +165,8 @@ Resumo das decisões. Os detalhes e trade-offs ficam registrados em [`docs/adr/`
 cp .env.example .env
 # edite o .env e preencha LOCALSTACK_AUTH_TOKEN
 ```
+
+Ao atualizar o projeto, confira se o `.env` contém todas as variáveis do `.env.example`.
 
 ### Passo 2: Restaurar, testar e empacotar as Lambdas
 
@@ -171,17 +181,27 @@ dotnet test
 ### Passo 3: Subir o ambiente
 
 ```bash
-docker compose up -d
+docker compose up -d --build --wait
 ```
 
-*Sobe Kafka, MongoDB, AKHQ (porta `8080`) e LocalStack (porta `4566`). O script em `infra/localstack/init/ready.d/` cria os tópicos, as 4 Lambdas, os 2 Event Source Mappings e a Function URL.*
+*Sobe Kafka, MongoDB, AKHQ (porta `8080`), LocalStack (porta `4566`) e o poller. O serviço `kafka-init` cria os tópicos; o script em `infra/localstack/init/ready.d/` cria as 4 Lambdas e a Function URL. O poller consome os tópicos e entrega as mensagens às Lambdas. A primeira subida pode levar alguns minutos.*
 
 ### Passo 4: Conferir os recursos
 
 ```bash
-awslocal lambda list-functions --query "Functions[].FunctionName"
-awslocal lambda list-event-source-mappings --query "EventSourceMappings[].[FunctionArn,State]"
+./scripts/aws-local.sh lambda list-functions --query "Functions[].FunctionName"
+docker compose logs poller --tail 20
 ```
+
+### Passo 5: Atualizar as Lambdas e o poller; desligar
+
+```bash
+./scripts/empacotar-lambdas.sh && docker compose up -d --force-recreate --wait localstack
+docker compose up -d --build --wait poller
+docker compose down
+```
+
+*Ao recriar o LocalStack, o poller continua no último offset confirmado. O `docker compose down` apaga os tópicos e offsets; a próxima subida começa do zero.*
 
 ---
 
@@ -190,7 +210,7 @@ awslocal lambda list-event-source-mappings --query "EventSourceMappings[].[Funct
 | Camada | Escopo | Comando |
 | --- | --- | --- |
 | **Arquitetura** | Regras de referência entre projetos e pacotes proibidos | `dotnet test --filter "Category=Arquitetura"` |
-| **Unitários** | Regras de cada Lambda isoladas, com SDK da AWS, Kafka e MongoDB mockados | `dotnet test --filter "Category!=Integracao"` |
+| **Unitários** | Regras das Lambdas e do poller isoladas, com SDK da AWS, Kafka e MongoDB mockados | `dotnet test --filter "Category!=Integracao"` |
 | **Integração** | Repositórios e idempotência contra MongoDB/Kafka reais via Testcontainers | `dotnet test --filter "Category=Integracao"` |
 | **Cobertura** | Relatório consolidado | `dotnet test --collect:"XPlat Code Coverage"` |
 
@@ -220,12 +240,15 @@ Cenários obrigatórios por Lambda (detalhados nas specs):
 }
 ```
 
-4. Abra o tópico **`credito.propostas.avaliadas`** e confira a decisão com score e limite.
+Como alternativa, publique o evento recebido com `./scripts/publicar-evento-teste.sh`.
+
+4. Confira `docker compose logs poller` e os logs do `processador-proposta`: o lote deve ser entregue e recebido sem registrar chave, valor ou CPF.
+5. Abra o tópico **`credito.propostas.avaliadas`** e confira a decisão com score e limite.
 
 ### Cenário 2: Consultar o resultado pela Function URL
 
 ```bash
-URL=$(awslocal lambda get-function-url-config \
+URL=$(./scripts/aws-local.sh lambda get-function-url-config \
   --function-name consulta-proposta --query FunctionUrl --output text)
 
 curl "${URL}?idProposta=PROP-2026-001"

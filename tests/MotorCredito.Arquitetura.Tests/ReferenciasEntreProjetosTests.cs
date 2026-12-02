@@ -17,6 +17,16 @@ public sealed class ReferenciasEntreProjetosTests
         documento.Descendants("PackageReference").ShouldBeEmpty();
     }
 
+    // Spec 03 — cobre RN-16, CA-17
+    [Fact]
+    public void Deve_nao_referenciar_nenhum_projeto_Quando_projeto_e_Poller()
+    {
+        var projeto = EncontrarProjeto("MotorCredito.Poller");
+        var documento = Repositorio.CarregarProjeto(projeto);
+
+        documento.Descendants("ProjectReference").ShouldBeEmpty();
+    }
+
     // Spec 02 - cobre RN-13
     [Fact]
     public void Deve_referenciar_apenas_Dominio_Quando_projeto_e_Dominio_Tests()
@@ -51,6 +61,7 @@ public sealed class ReferenciasEntreProjetosTests
     }
 
     // Spec 01 - cobre RN-05
+    // Spec 03 — cobre RN-16, CA-17
     [Theory]
     [InlineData("MotorCredito.Lambda.MotorRegrasScore")]
     [InlineData("MotorCredito.Lambda.ProcessadorProposta")]
@@ -67,6 +78,7 @@ public sealed class ReferenciasEntreProjetosTests
             .ToArray();
 
         referencias.ShouldNotContain(caminho => caminho.StartsWith("MotorCredito.Lambda.", StringComparison.Ordinal));
+        referencias.ShouldNotContain("MotorCredito.Poller");
         referencias.ShouldContain("MotorCredito.Dominio");
     }
 

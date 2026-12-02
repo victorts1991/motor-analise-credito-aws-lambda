@@ -2,6 +2,23 @@
 
 Histórico de mudanças do projeto, da mais recente para a mais antiga. Formato inspirado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Regras na spec 00, seção 4.8.
 
+## 2026-12-02
+
+### Adicionado
+
+- Spec 03 implementada: ambiente local com Kafka, MongoDB, AKHQ, LocalStack e poller, além dos scripts de apoio e testes automatizados.
+- ADR 0005: decisão de usar o poller somente no ambiente local e o AWS CLI v2 nos scripts.
+
+### Alterado
+
+- ADR 0003: status atualizado para registrar a ativação do plano B.
+- README, spec 00 e instruções de C# atualizados para documentar o poller e o ambiente local.
+
+### Corrigido
+
+- Consumidores do poller executados em paralelo; teste cobre o encerramento após cancelamento sem mensagens.
+- Healthcheck do LocalStack usa `python3` com `urllib.request`, pois a imagem não contém `curl`.
+
 ## 2026-11-28
 
 ### Adicionado
