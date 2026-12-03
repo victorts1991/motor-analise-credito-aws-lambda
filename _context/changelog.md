@@ -2,6 +2,21 @@
 
 Histórico de mudanças do projeto, da mais recente para a mais antiga. Formato inspirado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Regras na spec 00, seção 4.8.
 
+## 2026-12-03
+
+### Adicionado
+
+- Spec 04 implementada: repositórios MongoDB idempotentes, índices únicos, mapeamento BSON, regras de reprocessamento e testes unitários/de integração.
+
+### Alterado
+
+- Solution ampliada para 15 projetos; README documenta os requisitos Docker para testes de integração.
+- Spec 04: exceções de enum desconhecido preservam o `idProposta`, e a validação de UTC cobre os quatro métodos de repositório.
+
+### Corrigido
+
+- Corrida no upsert reconhece chave duplicada `11000` tanto em `MongoCommandException` quanto em `MongoWriteException`, repetindo a operação uma única vez.
+
 ## 2026-12-02
 
 ### Adicionado

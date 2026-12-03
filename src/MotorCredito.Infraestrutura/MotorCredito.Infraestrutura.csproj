@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="MongoDB.Driver" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\MotorCredito.Dominio\MotorCredito.Dominio.csproj" />
   </ItemGroup>
 </Project>

@@ -2,7 +2,7 @@
 
 > Estado **atual** do projeto. Leia antes de começar qualquer spec e reescreva ao terminar (regras na spec 00, seção 4.8).
 
-**Última atualização:** 2026-12-02
+**Última atualização:** 2026-12-03
 
 ## Estado das specs
 
@@ -12,7 +12,7 @@
 | 01 | Estrutura da solution e empacotamento .NET | Implementada |
 | 02 | Contratos de eventos e modelo de dados | Implementada |
 | 03 | Ambiente Docker e LocalStack | Implementada |
-| 04 | Idempotência, resiliência e tratamento de falhas | Rascunho |
+| 04 | Idempotência, resiliência e tratamento de falhas | Implementada |
 | 05 | Observabilidade e proteção de dados | Rascunho |
 | 06 | Lambda motor-regras-score | Rascunho |
 | 07 | Lambda processador-proposta | Rascunho |
@@ -21,7 +21,7 @@
 
 ## Próximo passo
 
-Implementar a spec 04 — idempotência, resiliência e tratamento de falhas.
+Implementar a spec 05 — observabilidade e proteção de dados.
 
 ## Decisões vigentes
 
@@ -36,6 +36,7 @@ Implementar a spec 04 — idempotência, resiliência e tratamento de falhas.
 - .NET SDK 10.0.404 e Amazon.Lambda.Tools 7.0.0; AWS CLI 2.19.4; Docker 28.0.4.
 - `dotnet build` sem erros nem warnings; `dotnet test` passa por completo.
 - LocalStack 2026.10.8: quatro Lambdas `dotnet10` (`x86_64`) criadas e invocadas; VMs 01–23 e 26–31 passaram, conforme confirmação do usuário.
+- Spec 04: build e testes passam; VMs 01–04 confirmadas pelo usuário.
 
 ## Armadilhas descobertas
 
@@ -50,5 +51,5 @@ Implementar a spec 04 — idempotência, resiliência e tratamento de falhas.
 ## Pendências
 
 - Confirmar se o uso se enquadra no plano Hobby do LocalStack.
-- As specs 04 e 07 devem truncar para milissegundos as datas obtidas do `TimeProvider` (EC-18 da spec 02).
+- A spec 07 deve truncar para milissegundos as datas obtidas do `TimeProvider` (EC-18 da spec 02).
 - O uso de reflexão pelo `EnumEstritoConverter` deve ser revisto se o Native AOT for adotado (ADR 0002).
