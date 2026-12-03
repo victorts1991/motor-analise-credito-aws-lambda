@@ -214,6 +214,8 @@ docker compose down
 | **Integração** | Repositórios e idempotência contra MongoDB/Kafka reais via Testcontainers | `dotnet test --filter "Category=Integracao"` |
 | **Cobertura** | Relatório consolidado | `dotnet test --collect:"XPlat Code Coverage"` |
 
+Os testes de integração sobem containers com Testcontainers e precisam do Docker rodando. Sem o Docker, rode só os unitários com `dotnet test --filter "Category!=Integracao"`.
+
 Cenários obrigatórios por Lambda (detalhados nas specs):
 
 - **Motor de score:** tabela de casos de score, faixa de risco e limite, incluindo valores de borda e entradas inválidas.

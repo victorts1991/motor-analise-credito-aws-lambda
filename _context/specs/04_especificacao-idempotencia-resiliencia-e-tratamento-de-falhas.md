@@ -1,6 +1,6 @@
 # Spec 04 — Idempotência, Resiliência e Tratamento de Falhas
 
-- **Status:** Aprovada
+- **Status:** Implementada
 - **Objetivo:** implementar a persistência no MongoDB com as garantias da ADR 0004: modelo BSON, índices únicos, repositórios com operações idempotentes e a tabela de reprocessamento como regra pura de domínio. Também define a política de falhas que os handlers das specs 07 e 08 vão seguir. Nenhum handler usa este código ainda; ele é ligado nas specs 07 a 09.
 - **Depende de:** [Spec 00](./00_especificacao-constituicao-e-convencoes.md), [Spec 01](./01_especificacao-estrutura-da-solution-e-empacotamento-dotnet.md), [Spec 02](./02_especificacao-contratos-de-eventos-e-modelo-de-dados.md), [Spec 03](./03_especificacao-ambiente-docker-e-localstack.md), [ADR 0001](../../docs/adr/0001-invocacao-sincrona-entre-lambdas.md), [ADR 0004](../../docs/adr/0004-idempotencia-e-publicacao-no-kafka.md), [ADR 0005](../../docs/adr/0005-poller-no-lugar-do-esm-e-cli-dos-scripts.md)
 

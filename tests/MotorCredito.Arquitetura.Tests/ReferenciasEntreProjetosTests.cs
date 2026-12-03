@@ -6,6 +6,17 @@ namespace MotorCredito.Arquitetura.Tests;
 [Trait("Category", "Arquitetura")]
 public sealed class ReferenciasEntreProjetosTests
 {
+    // Spec 04 - cobre RN-15, CA-08
+    [Fact]
+    public void Deve_referenciar_apenas_Infraestrutura_Quando_projeto_e_Infraestrutura_Tests()
+    {
+        var projeto = EncontrarProjeto("MotorCredito.Infraestrutura.Tests");
+        var documento = Repositorio.CarregarProjeto(projeto);
+        var referencias = documento.ReferenceNames("ProjectReference");
+
+        referencias.ShouldBe(["MotorCredito.Infraestrutura"]);
+    }
+
     // Spec 01 - cobre RN-05
     [Fact]
     public void Deve_nao_referenciar_nenhum_projeto_nem_pacote_Quando_projeto_e_Dominio()

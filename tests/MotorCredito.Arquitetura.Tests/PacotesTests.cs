@@ -6,6 +6,24 @@ namespace MotorCredito.Arquitetura.Tests;
 [Trait("Category", "Arquitetura")]
 public sealed class PacotesTests
 {
+    // Spec 04 - cobre RN-01, CA-08
+    [Fact]
+    public void Deve_ter_MongoDB_Driver_apenas_na_Infraestrutura_Quando_pacotes_sao_lidos()
+    {
+        foreach (var caminho in Repositorio.ListarProjetos())
+        {
+            var documento = Repositorio.CarregarProjeto(caminho);
+            var nomeProjeto = Path.GetFileNameWithoutExtension(caminho);
+            var usaMongo = documento.Descendants("PackageReference")
+                .Any(referencia => referencia.Attribute("Include")?.Value == "MongoDB.Driver");
+
+            if (nomeProjeto == "MotorCredito.Infraestrutura")
+                usaMongo.ShouldBeTrue();
+            else
+                usaMongo.ShouldBeFalse();
+        }
+    }
+
     // Spec 01 - cobre RN-09
     [Fact]
     public void Deve_nao_usar_pacote_proibido_Quando_qualquer_projeto_ou_props_e_lido()
