@@ -47,7 +47,8 @@ Estas regras complementam a [spec 00](../../_context/specs/00_especificacao-cons
 
 ## Erros e logs
 
-- Use exceções de domínio específicas, herdando da exceção base do projeto.
+- Use exceções de domínio específicas, herdando de `MotorCreditoException`.
+- Registre logs com `RegistroLogJson` (spec 05), criado uma vez por invocação, com um código de `EventosLog` e os campos de `CamposLog`. Não use `Console`, `LogInformation` nem interpolação de objetos inteiros.
+- Nunca registre chave, valor ou payload de mensagem, nem o CPF, mesmo mascarado.
+- Para mostrar o CPF numa resposta, use `MascaraCpf.Mascarar`.
 - Nunca capture uma exceção sem registrar em log ou relançar.
-- Nunca escreva o CPF completo em log, exceção ou resposta. Use a rotina de mascaramento da spec 05.
-- Não use `Console.WriteLine` para log; use o mecanismo definido na spec 05.

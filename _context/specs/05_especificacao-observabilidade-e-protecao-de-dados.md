@@ -1,6 +1,6 @@
 # Spec 05 — Observabilidade e Proteção de Dados
 
-- **Status:** Aprovada
+- **Status:** Implementada
 - **Objetivo:** definir e implementar, no domínio, a máscara do CPF, a limpeza de CPF em texto livre e um registro de log estruturado em JSON, com um conjunto fechado de campos e com campos de correlação. As duas Lambdas acionadas por Kafka passam a usar esse log. As specs 06 a 09 usam estas peças sem redefini-las.
 - **Depende de:** [Spec 00](./00_especificacao-constituicao-e-convencoes.md), [Spec 02](./02_especificacao-contratos-de-eventos-e-modelo-de-dados.md), [Spec 03](./03_especificacao-ambiente-docker-e-localstack.md), [Spec 04](./04_especificacao-idempotencia-resiliencia-e-tratamento-de-falhas.md)
 
