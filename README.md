@@ -94,7 +94,7 @@ Resumo das decisões. Os detalhes e trade-offs ficam registrados em [`docs/adr/`
 - **Invocação síncrona Lambda → Lambda** é uma escolha deliberada de estudo para isolar o domínio. Em produção isso tem custo (a orquestradora fica parada aguardando) e acoplamento; a alternativa (motor como biblioteca dentro da mesma Lambda) está documentada na ADR.
 - **Chave da mensagem Kafka = `idProposta`**, garantindo ordem por proposta dentro da partição.
 - **Producer Kafka com `Flush`** antes do retorno do handler, porque o ambiente da Lambda é congelado entre invocações.
-- **Dados sensíveis:** o CPF nunca aparece em logs (mascarado), em linha com a LGPD.
+- **Dados sensíveis e logs:** o CPF nunca aparece em logs, em linha com a LGPD. Na consulta, ele aparece mascarado (`***.456.789-**`). Os logs são JSON, um por linha, com `servico`, `evento`, `idRequisicao` e `idProposta` para correlação.
 
 ---
 

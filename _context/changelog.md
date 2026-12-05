@@ -2,6 +2,20 @@
 
 Histórico de mudanças do projeto, da mais recente para a mais antiga. Formato inspirado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Regras na spec 00, seção 4.8.
 
+## 2026-12-05
+
+### Adicionado
+
+- Spec 05 implementada: máscara e sanitização de CPF, registro de log JSON com campos fechados e correlação, e cobertura de testes.
+
+### Alterado
+
+- `processador-proposta` e `despachante-notificacao` passaram a registrar eventos JSON por invocação; README e instruções de C# atualizados.
+
+### Verificado
+
+- Build e `dotnet test` completo passaram; VMs 01–06 confirmadas pelo usuário.
+
 ## 2026-12-03
 
 ### Adicionado
