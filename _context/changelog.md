@@ -2,6 +2,16 @@
 
 Histórico de mudanças do projeto, da mais recente para a mais antiga. Formato inspirado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Regras na spec 00, seção 4.8.
 
+## 2026-12-12
+
+### Adicionado
+
+- Spec 06 implementada: cálculo determinístico de score, validação do request e handler da Lambda `motor-regras-score` com logs estruturados.
+
+### Verificado
+
+- Build e `dotnet test` passam por completo; VMs 01–07 confirmadas pelo usuário.
+
 ## 2026-12-05
 
 ### Adicionado

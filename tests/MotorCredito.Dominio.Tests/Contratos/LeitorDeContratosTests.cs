@@ -2,12 +2,54 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using MotorCredito.Dominio.Contratos;
 using MotorCredito.Dominio.Eventos;
+using MotorCredito.Dominio.Score;
 using Shouldly;
 
 namespace MotorCredito.Dominio.Tests.Contratos;
 
 public sealed class LeitorDeContratosTests
 {
+    // Spec 06 - cobre RN-09
+    [Fact]
+    public void Deve_ler_request_Quando_json_de_avaliacao_e_valido()
+    {
+        const string json =
+            """{"idProposta":"PROP-2026-001","valorSolicitado":25000,"rendaMensal":8000}""";
+
+        var resultado = LeitorDeContratos.LerAvaliacaoScoreRequest(Payloads.EmUtf8(json));
+
+        resultado.Valido.ShouldBeTrue();
+        resultado.Valor.ShouldBe(new AvaliacaoScoreRequest("PROP-2026-001", 25000m, 8000m));
+    }
+
+    // Spec 06 - cobre RN-09, EC-06
+    [Theory]
+    [InlineData("{")]
+    [InlineData("null")]
+    [InlineData("""{"valorSolicitado":25000,"rendaMensal":8000}""")]
+    [InlineData("""{"idProposta":"PROP-1","valorSolicitado":"25000","rendaMensal":8000}""")]
+    [InlineData("""{"IdProposta":"PROP-1","valorSolicitado":25000,"rendaMensal":8000}""")]
+    public void Deve_devolver_falha_sem_excecao_Quando_json_de_avaliacao_e_invalido(string json)
+    {
+        var resultado = LeitorDeContratos.LerAvaliacaoScoreRequest(Payloads.EmUtf8(json));
+
+        resultado.Valido.ShouldBeFalse();
+        resultado.Valor.ShouldBeNull();
+        resultado.Erros.ShouldNotBeEmpty();
+    }
+
+    // Spec 06 - cobre RN-09
+    [Fact]
+    public void Deve_ignorar_campo_desconhecido_Quando_json_de_avaliacao_tem_campo_a_mais()
+    {
+        const string json =
+            """{"idProposta":"PROP-2026-001","valorSolicitado":25000,"rendaMensal":8000,"novoCampo":true}""";
+
+        var resultado = LeitorDeContratos.LerAvaliacaoScoreRequest(Payloads.EmUtf8(json));
+
+        resultado.Valido.ShouldBeTrue();
+    }
+
     // Spec 02 - cobre RN-09, CA-03
     [Fact]
     public void Deve_ler_proposta_Quando_payload_e_o_exemplo_do_README()

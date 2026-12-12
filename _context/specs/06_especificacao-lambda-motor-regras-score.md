@@ -1,6 +1,6 @@
 # Spec 06 — Lambda motor-regras-score
 
-- **Status:** Aprovada
+- **Status:** Implementada
 - **Objetivo:** implementar a regra de score de crédito como função pura no domínio e expor essa regra na Lambda `motor-regras-score`, invocada de forma síncrona pelo processador (ADR 0001). A Lambda recebe um `AvaliacaoScoreRequest`, valida a entrada e devolve um `AvaliacaoScoreResponse` com decisão, score, faixa de risco e limite. Não faz I/O, não lê relógio e não guarda estado.
 - **Depende de:** [Spec 00](./00_especificacao-constituicao-e-convencoes.md), [Spec 01](./01_especificacao-estrutura-da-solution-e-empacotamento-dotnet.md), [Spec 02](./02_especificacao-contratos-de-eventos-e-modelo-de-dados.md), [Spec 03](./03_especificacao-ambiente-docker-e-localstack.md), [Spec 04](./04_especificacao-idempotencia-resiliencia-e-tratamento-de-falhas.md), [Spec 05](./05_especificacao-observabilidade-e-protecao-de-dados.md), [ADR 0001](../../docs/adr/0001-invocacao-sincrona-entre-lambdas.md)
 
@@ -198,7 +198,8 @@ O teste `Deve_seguir_o_formato_do_catalogo_Quando_constante_de_EventosLog_e_lida
 | `Deve_avaliar_sem_estouro_Quando_valores_sao_extremos` (`[Theory]`: valor `0.01` e renda `decimal.MaxValue`; valor `decimal.MaxValue` e renda `0.01`) | `MotorScoreTests` | RN-08, EC-04 |
 | `Deve_produzir_resposta_valida_pelo_contrato_Quando_entrada_e_valida` (`[Theory]` com pelo menos 10 combinações; cada resposta, convertida em `PropostaAvaliadaEvent` com uma data fixa, não tem erros no `ValidadorPropostaAvaliada`, e o `idProposta` é o da entrada) | `MotorScoreTests` | RN-07, CA-03 |
 | `Deve_devolver_mesmo_resultado_Quando_mesma_entrada_e_avaliada_duas_vezes` | `MotorScoreTests` | RN-08 |
-| `Deve_lancar_EntradaScoreInvalida_sem_valores_Quando_entrada_viola_regras` (`[Theory]`: id vazio, id com espaço, valor `0`, valor negativo, renda `0`, valor com 3 casas, renda com 3 casas; a mensagem não contém o valor enviado) | `MotorScoreTests` | RN-09, RN-10, EC-05 |
+| `Deve_lancar_EntradaScoreInvalida_sem_valores_Quando_entrada_viola_regras` (`[Theory]`: id com espaço, valor `0`, valor negativo, renda `0`, valor com 3 casas, renda com 3 casas; a mensagem não contém o valor enviado) | `MotorScoreTests` | RN-09, RN-10, EC-05 |
+| `Deve_lancar_EntradaScoreInvalida_Quando_idProposta_e_vazio` (id vazio fica fora do teste anterior, porque todo texto contém `""`) | `MotorScoreTests` | RN-09, RN-10, EC-05 |
 | `Deve_lancar_ArgumentNull_Quando_request_e_nulo` | `MotorScoreTests` | RN-08 |
 | `Deve_herdar_de_MotorCreditoException_Quando_entrada_e_invalida` | `MotorScoreTests` | RN-10 |
 | `Deve_nao_ter_erros_Quando_request_e_valido` | `ValidadorAvaliacaoScoreRequestTests` | RN-09 |

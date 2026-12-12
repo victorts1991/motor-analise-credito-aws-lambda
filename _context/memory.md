@@ -2,7 +2,7 @@
 
 > Estado **atual** do projeto. Leia antes de começar qualquer spec e reescreva ao terminar (regras na spec 00, seção 4.8).
 
-**Última atualização:** 2026-12-05
+**Última atualização:** 2026-12-12
 
 ## Estado das specs
 
@@ -14,14 +14,14 @@
 | 03 | Ambiente Docker e LocalStack | Implementada |
 | 04 | Idempotência, resiliência e tratamento de falhas | Implementada |
 | 05 | Observabilidade e proteção de dados | Implementada |
-| 06 | Lambda motor-regras-score | Rascunho |
+| 06 | Lambda motor-regras-score | Implementada |
 | 07 | Lambda processador-proposta | Rascunho |
 | 08 | Lambda despachante-notificacao | Rascunho |
 | 09 | Lambda consulta-proposta | Rascunho |
 
 ## Próximo passo
 
-Implementar a spec 06 — Lambda motor-regras-score.
+Implementar a spec 07 — Lambda processador-proposta.
 
 ## Decisões vigentes
 
@@ -37,6 +37,7 @@ Implementar a spec 06 — Lambda motor-regras-score.
 - `dotnet build` sem erros nem warnings; `dotnet test` passa por completo.
 - LocalStack 2026.10.8: quatro Lambdas `dotnet10` (`x86_64`) criadas e invocadas; VMs 01–23 e 26–31 passaram, conforme confirmação do usuário.
 - Spec 05: build e `dotnet test` passam por completo; VMs 01–06 confirmadas pelo usuário.
+- Spec 06: build e `dotnet test` passam por completo; VMs 01–07 confirmadas pelo usuário.
 
 ## Armadilhas descobertas
 
