@@ -1,6 +1,7 @@
 using System.Text.Json;
 using MotorCredito.Dominio.Eventos;
 using MotorCredito.Dominio.Serializacao;
+using MotorCredito.Dominio.Score;
 
 namespace MotorCredito.Dominio.Contratos;
 
@@ -56,5 +57,30 @@ public static class LeitorDeContratos
         return erros.Count == 0
             ? ResultadoLeitura<PropostaAvaliadaEvent>.Sucesso(proposta)
             : ResultadoLeitura<PropostaAvaliadaEvent>.Falha(erros);
+    }
+
+    public static ResultadoLeitura<AvaliacaoScoreRequest> LerAvaliacaoScoreRequest(ReadOnlySpan<byte> utf8Json)
+    {
+        AvaliacaoScoreRequest? request;
+        try
+        {
+            request = JsonSerializer.Deserialize(utf8Json, MotorCreditoJsonContext.Default.AvaliacaoScoreRequest);
+        }
+        catch (JsonException excecao)
+        {
+            return ResultadoLeitura<AvaliacaoScoreRequest>.Falha(
+                [new ErroValidacao(excecao.Path ?? "$", "payload inválido")]);
+        }
+
+        if (request is null)
+        {
+            return ResultadoLeitura<AvaliacaoScoreRequest>.Falha(
+                [new ErroValidacao("$", "payload vazio ou null")]);
+        }
+
+        var erros = ValidadorAvaliacaoScoreRequest.Validar(request);
+        return erros.Count == 0
+            ? ResultadoLeitura<AvaliacaoScoreRequest>.Sucesso(request)
+            : ResultadoLeitura<AvaliacaoScoreRequest>.Falha(erros);
     }
 }

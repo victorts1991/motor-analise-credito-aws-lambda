@@ -8,9 +8,10 @@ internal static class RegrasDeCampo
     internal const int PontuacaoMinima = 0;
     internal const int PontuacaoMaxima = 1000;
 
-    internal static bool IdPropostaValido(string valor)
+    internal static bool IdPropostaValido(string? valor)
     {
-        return valor.Length is > 0 and <= TamanhoMaximoIdProposta
+        return valor is not null
+            && valor.Length is > 0 and <= TamanhoMaximoIdProposta
             && valor.All(caractere =>
                 caractere is >= 'A' and <= 'Z'
                 or >= 'a' and <= 'z'

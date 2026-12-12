@@ -18,7 +18,12 @@ public sealed class EventosLogTests
             .OfType<string>()
             .ToArray();
 
-        constantes.ShouldBe(new[] { "registro.recebido", "lote.processado" });
+        constantes.ShouldBe([
+            "registro.recebido",
+            "lote.processado",
+            "score.calculado",
+            "score.recusado"
+        ]);
         constantes.All(valor => Regex.IsMatch(valor, @"^[a-z]+(\.[a-z]+)+$")).ShouldBeTrue();
     }
 }
